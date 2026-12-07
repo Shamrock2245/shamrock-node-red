@@ -1,6 +1,14 @@
-# 🤖 AGENTS.md — Shamrock Digital Workforce
+# 🤖 AGENTS.md — Shamrock Digital Workforce (Node-RED Ops Fabric)
 
-> **The AI agents that operate through Node-RED as their execution layer.**
+> **Last Updated:** 2026-12-07 · **Authoritative runtime truth:** [`STATUS.md`](../STATUS.md)  
+> **The AI agents that operate through Node-RED as their orchestration layer.**
+
+### Ecosystem Guardrails (Non-Negotiable — Read Before Editing Flows)
+- **Scrapers Ownership:** Primary county jail scraping runs on **`shamrock-leads` APScheduler + Mac Jail Relay** (`shamrock-leads-jail-relay`). `Shamrock2245/swfl-arrest-scrapers` is **archived** on GitHub; Node-RED may trigger/monitor leads endpoints but does not own standalone scraping.
+- **Signing Boundary:** **DocuSeal (`https://sign.shamrockbailbonds.biz`)** is the sole active signing provider, strictly staff-issued inside Super CRM (`shamrock-leads`). **SignNow is retired.** Never generate or send signing links directly from Node-RED.
+- **Outreach Boundary:** Human-in-the-loop required before client outreach. BlueBubbles (`1.9.9` via Tailscale/frp) is the preferred consumer rail; Twilio is reserved for 10DLC-compliant approved court reminders.
+- **GAS Factory Auth & URL Stability:** GAS drops HTTP headers — send `apiKey` in the JSON body (`POST`) or query param (`GET ?apiKey=`) to the stable deployment (**`@517` / `V517`**, never mint a new `/exec` URL).
+- **Canonical Contacts:** Main `(239) 332-2245` · Spanish `(727) 295-2245` · Text `(239) 955-0178` · Email `admin@shamrockbailbonds.biz` · HQ `1528 Broadway, Fort Myers, FL 33901`.
 
 ---
 
@@ -71,7 +79,7 @@ their actions, and feeds their outputs back into the business pipeline.
 | **Node-RED Tab** | The Closer |
 | **Skills** | Drip campaigns, abandoned intake recovery, re-engagement |
 | **Goal** | Convert leads who dropped off. "The fortune is in the follow-up." |
-| **Data Flow** | `30-min Cron → Fetch Stale Leads → Filter → SMS/WhatsApp Drip` |
+| **Data Flow** | `30-min Cron → Fetch Stale Leads → Check Lead Stage → Approved Queue / Staff Review` |
 | **Status** | 🟢 **Operational** |
 
 ### 6. ⚖️ The Court Clerk — Calendar Management

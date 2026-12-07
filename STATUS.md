@@ -1,6 +1,6 @@
 # Shamrock Node-RED — True Status
 
-> **Last verified:** 2026-08-21  
+> **Last verified:** 2026-12-07  
 > **Repo:** `Shamrock2245/shamrock-node-red`  
 > **Role:** Automation fabric of **Shamrock’s Platform** (internal n8n / Zapier)  
 > **Runtime:** typically Hetzner Docker `node-red` service (profile `ops`) on the leads VPS, editor `:1880`  
@@ -82,7 +82,8 @@ See `shamrock-telegram-app/STATUS.md` for Telegram mini-app data flows.
 
 | FlowFuse Dashboard Command Center (Shamrock emerald theme + logo) | ✅ |
 | Public Site Monitors tab (FA/embeds/home read-only probes) | ✅ 2026-08-06 |
-| GAS factory GET/POST jobs send `apiKey` in JSON body; stale `/exec` URLs pointed at stable portal factory | ✅ 2026-08-21 (sync VPS flows after pull) |
+| GAS factory GET/POST jobs send `apiKey` in JSON body; central factory live at **`@517` (`V517`)** on stable `/exec` (`…CvP-Z`) | ✅ 2026-12-07 (sync VPS flows after pull) |
+| Legacy `swfl-arrest-scrapers` repo **archived** — primary county scrapers & Super CRM / DocuSeal run inside `shamrock-leads` | ✅ 2026-12-07 |
 
 | Workflow Kit subflows + Automation Builder page | ✅ |
 | Morning Prospecting Call List (07:30 ET staff Slack TOP 3) | ✅ pack `morning_prospecting_flows.json` |
