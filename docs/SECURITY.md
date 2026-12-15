@@ -11,8 +11,8 @@ Data that could identify individuals or expose financial information:
 
 | Data Type | Where It Flows | Storage |
 |---|---|---|
-| Defendant full names | Wix → Node-RED → GAS → SignNow | GAS Sheets, SignNow docs |
-| Social Security Numbers (last 4) | Dashboard form → GAS | GAS only (never stored in Node-RED) |
+| Defendant names and case facts | Wix/Telegram collect → Node-RED relays → `shamrock-leads` | Super CRM. Not SignNow |
+| Social Security Numbers (last 4) | Dashboard form → leads / GAS | Not stored as Node-RED truth |
 | Dates of birth | Dashboard form → GAS | GAS only |
 | Home addresses | Wix intake → GAS | GAS Sheets |
 | Phone numbers | Wix, Twilio, forms → GAS | GAS Sheets, Twilio logs |
@@ -48,9 +48,9 @@ Data that could identify individuals or expose financial information:
 | Twilio SID/Auth | `flows_cred.json` (encrypted) | ✅ Secure |
 | Telegram Bot Token | `flows_cred.json` (encrypted) | ✅ Secure |
 | ElevenLabs API Key | `flows_cred.json` (encrypted) | ✅ Secure |
-| SignNow API Key | `flows_cred.json` (encrypted) | ✅ Secure |
-| GAS Webhook URLs | ⚠️ Hardcoded in function nodes | 🟡 Should migrate to env vars |
-| GAS_API_KEY | `.env` / `global.get('GAS_API_KEY')` sent in JSON body | ✅ Required after 2026-08-21 factory auth |
+| SignNow API key | Retired. Leave unset | Do not configure |
+| GAS webhook | `GAS_WEBHOOK_URL` env. `flows.json` must not contain a hardcoded `/exec` URL | ✅ Required |
+| GAS_API_KEY | `.env`. Sent in JSON body or query because GAS drops headers | ✅ Required |
 | Node-RED admin password | `settings.js` `adminAuth` | ⚠️ Not configured |
 
 ### Rules
@@ -64,14 +64,9 @@ Data that could identify individuals or expose financial information:
 ### Migrating Hardcoded URLs to Env Vars
 
 ```javascript
-// BAD — hardcoded in function node
-msg.url = "https://script.google.com/macros/s/AKfycb.../exec";
-
-// GOOD — from environment variable
-msg.url = env.get("GAS_INVESTIGATOR_URL");
-
-// Set in settings.js:
-// process.env.GAS_INVESTIGATOR_URL = "https://script.google.com/macros/s/AKfycb.../exec"
+// BAD — a literal GAS /exec URL inside a function node
+// GOOD — from the environment
+msg.url = env.get("GAS_WEBHOOK_URL");
 ```
 
 ### GAS Web App URL stability
@@ -87,28 +82,7 @@ Policy: `shamrock-leads/docs/policies/gas-url-policy.md`.
 
 ## Webhook Security
 
-### Current State: ⚠️ All 14 endpoints are UNAUTHENTICATED
-
-Any external party who knows the URL can POST data to Node-RED.
-
-### Recommended: HMAC Signature Verification
-
-```javascript
-// Add to the FIRST function node after every http in:
-const crypto = require('crypto');
-const secret = env.get('WEBHOOK_SECRET');
-const signature = msg.req.headers['x-signature'] || '';
-const computed = crypto.createHmac('sha256', secret)
-    .update(JSON.stringify(msg.payload))
-    .digest('hex');
-
-if (signature !== computed) {
-    msg.statusCode = 401;
-    msg.payload = { error: 'Unauthorized' };
-    return [null, msg]; // Route to 401 response
-}
-return [msg, null]; // Route to processing
-```
+There are 15 `http in` nodes, not 14. Authentication is `httpNodeMiddleware` in `node_red_data/settings.js`, described in [`APIS.md`](APIS.md). It is a shared-secret compare against `WEBHOOK_HMAC_SECRET` (`x-webhook-secret` or `x-api-key`). Listed provider paths skip it. If the secret is unset, the other paths are allowed through. Do not add a second HMAC snippet that reads `WEBHOOK_SECRET` or `x-signature`; that is not what the server runs.
 
 ### IP Allowlisting (Alternative)
 
@@ -117,31 +91,15 @@ For known services, restrict by IP:
 |---|---|
 | Twilio | [Twilio IP Ranges](https://www.twilio.com/docs/sip-trunking/ip-addresses) |
 | Telegram | 149.154.160.0/20, 91.108.4.0/22 |
-| SignNow | Check SignNow docs |
 
 ---
 
 ## Node-RED Editor Access
 
-### Current State: ⚠️ No Authentication
+`node_red_data/settings.js` sets `adminAuth` (credentials). Usernames come from `NR_ADMIN_USER` and `NR_VIEWER_USER`. Password hashes come from `NR_ADMIN_HASH` and `NR_VIEWER_HASH`. Set those in the environment before production use. Do not copy a hash into docs or into `flows.json`.
 
-The Node-RED editor at `localhost:1880` has **no login protection**.
+Generate a password hash on the server, then store only the hash in `NR_ADMIN_HASH`:
 
-### Recommended: Enable `adminAuth`
-
-Add to `settings.js`:
-```javascript
-adminAuth: {
-    type: "credentials",
-    users: [{
-        username: "admin",
-        password: "$2b$08$...",  // bcrypt hash
-        permissions: "*"
-    }]
-}
-```
-
-Generate password hash:
 ```bash
 node -e "require('bcryptjs').hash('YOUR_PASSWORD', 8).then(h => console.log(h))"
 ```
@@ -165,7 +123,7 @@ node -e "require('bcryptjs').hash('YOUR_PASSWORD', 8).then(h => console.log(h))"
 ### State Bail Bond Regulations
 - Document retention requirements vary by state
 - Florida: 5-year minimum document retention
-- All signed documents stored in SignNow + Google Drive backup
+- Signed paperwork is stored by `shamrock-leads` / DocuSeal and Drive. SignNow is retired.
 
 ### Data Breach Response
 1. **Detect**: Watchdog alerts on unauthorized access patterns

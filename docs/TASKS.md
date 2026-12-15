@@ -1,7 +1,7 @@
 # 📋 TASKS.md — Current Backlog & Priorities
 
-> **Active work items for the Node-RED ecosystem.**  
-> Last updated: 2026-03-17 (session 4 — final sprint)
+> **March 2026 backlog.** It is not the runtime inventory. [`STATUS.md`](../STATUS.md) wins when a "completed" row names a tab that is now disabled (The Closer, Court Clerk, scrapers).  
+> Do not send scraper work to `swfl-arrest-scrapers`. That repo is archived. County scraping is `shamrock-leads` and fails closed.
 
 ---
 
@@ -16,12 +16,12 @@ All 12 initial tasks are complete:
 | T-003 | Wire ElevenLabs Dialer form output | ✅ Fixed field name mismatch + phone normalization |
 | T-004 | Feed data to orphan dashboard widgets | ✅ All 8 widgets already wired correctly |
 | T-005 | Add error handling to dead-end HTTP requests | ✅ Global Error Catch → Slack alerts |
-| T-006 | Add webhook authentication | ✅ HMAC `httpNodeMiddleware` in settings.js |
+| T-006 | Webhook gate | ✅ `httpNodeMiddleware` in settings.js. Shared secret, not an HMAC signature. Provider paths skip it |
 | T-007 | Bond Renewal Reminder Pipeline | ✅ Daily 8AM cron → GAS → SMS + Slack |
 | T-008 | Quick-Bond Calculator Widget | ✅ Revenue page — glassmorphism styling |
 | T-009 | Error Aggregation Dashboard | ✅ `/errors` page — 100-entry circular buffer |
 | T-010 | Agent Activity Scoreboard | ✅ DevOps page — 9 agents with status/KPIs |
-| T-011 | Geographic expansion | ➡️ Deferred to `swfl-arrest-scrapers` repo |
+| T-011 | Geographic expansion | ⏸ Not this repo. `swfl-arrest-scrapers` is archived. Scrapers fail closed in `shamrock-leads` |
 | T-012 | Subflow refactoring | ✅ Reusable "POST to GAS" subflow |
 
 **Bonus fixes:**

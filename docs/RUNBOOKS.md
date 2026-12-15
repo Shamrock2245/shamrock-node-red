@@ -14,7 +14,7 @@ pkill -f "node-red" 2>/dev/null
 sleep 3
 
 # 3. Navigate to data directory
-cd /Users/brendan/Desktop/shamrock-active-software/shamrock-node-red/node_red_data
+cd node_red_data
 
 # 4. Start Node-RED
 npx node-red -u .
@@ -57,7 +57,7 @@ npx node-red -u .
 
 ## RB-003: Set Up ngrok for External Webhooks
 
-Required for Telegram, SignNow, and Wix webhooks in development.
+Required when a local editor must receive Telegram or Wix webhooks. SignNow is retired. Do not register a SignNow webhook.
 
 ```bash
 # 1. Install ngrok (one-time)
@@ -69,12 +69,11 @@ ngrok config add-authtoken YOUR_TOKEN
 # 3. Start tunnel
 ngrok http 1880
 
-# 4. Copy the HTTPS URL (e.g., https://abc123.ngrok.io)
+# 4. Copy the HTTPS URL
 
-# 5. Register webhooks with external services:
-#    - Telegram: POST to https://api.telegram.org/bot{TOKEN}/setWebhook?url={NGROK}/webhook/telegram-bot
-#    - SignNow: Update webhook URL in SignNow dashboard
-#    - Wix: Update HTTP function URLs in Wix backend
+# 5. Register only the relays this repo still exposes:
+#    - Telegram: POST to the Bot API setWebhook method with url {NGROK}/webhook/telegram-bot
+#    - Wix: the site only collects and displays. Do not put business logic or secrets in the Wix client.
 ```
 
 > ⚠️ ngrok URLs change every restart unless you have a paid plan with custom domains.
@@ -84,7 +83,7 @@ ngrok http 1880
 ## RB-004: Git Sync Node-RED Repo
 
 ```bash
-cd /Users/brendan/Desktop/shamrock-active-software/shamrock-node-red
+cd "$(git rev-parse --show-toplevel)"
 
 # 1. Stash any work in progress
 git stash
@@ -217,7 +216,7 @@ pkill -9 -f "node-red"
 
 ### Create Backup
 ```bash
-cd /Users/brendan/Desktop/shamrock-active-software/shamrock-node-red/node_red_data
+cd node_red_data
 cp flows.json flows.json.backup.$(date +%Y%m%d_%H%M%S)
 cp flows_cred.json flows_cred.json.backup.$(date +%Y%m%d_%H%M%S)
 ```
@@ -243,14 +242,11 @@ curl -s http://localhost:1880/flows | python3 -m json.tool > flows_export.json
 
 ---
 
-## RB-009: Add a New County Scraper
+## RB-009: County scrapers
 
-1. Add the county's jail roster URL to the scraper config (in GAS or exec script)
-2. Add a dashboard button in the "Clerical Operations" group:
-   - `ui-button` → function node (set county) → `http request` (trigger GAS scraper)
-3. Add the county name to the Scraper Health Matrix data source
-4. Test with a manual trigger before adding to the 6 AM cron
-5. Monitor Slack #alerts for the first 48 hours
+Do not add a county scraper in this repo.
+
+County scraping belongs to `shamrock-leads` and fails closed. A blocked source stays off until that repo has proven the source contract. Scraper Control is disabled. The 6 AM `Run All Scrapers` exec is node-disabled and still names archived `swfl-arrest-scrapers`. Leave both off. Do not invent a booking row.
 
 ---
 
@@ -263,9 +259,9 @@ curl -s http://localhost:1880/flows | python3 -m json.tool > flows_export.json
 | Slack Bot Token | Node-RED credential node | No (auto-reloaded) |
 | Twilio SID/Auth | Node-RED credential node | No |
 | Telegram Bot Token | Node-RED Telegram config node | Yes |
-| GAS Webhook URLs | Function nodes (msg.url) | Deploy required |
-| ElevenLabs API Key | Node-RED credential node | No |
-| SignNow API Key | Node-RED credential node | No |
+| GAS webhook | `GAS_WEBHOOK_URL` in the environment. Not a URL pasted into a function node | Redeploy flows |
+| ElevenLabs API Key | Environment / credential store | No |
+| SignNow API key | Retired. Leave unset | No |
 
 ### Post-Rotation Verification
 ```bash
@@ -329,9 +325,9 @@ ngrok http 1880 --domain=shamrock-ops.ngrok.io
 
 ### Update External Webhooks
 After getting a stable URL, update webhook registrations:
-1. **Telegram**: `POST https://api.telegram.org/bot{TOKEN}/setWebhook?url={URL}/webhook/telegram-bot`
-2. **SignNow**: Update in SignNow dashboard → Events
-3. **Wix**: Update `http-functions.js` endpoints in `shamrock-bail-portal-site`
+1. **Telegram**: Bot API `setWebhook` to `{URL}/webhook/telegram-bot`
+2. **Wix**: collect and display only. Do not put rules or secrets in the Wix client.
+3. **SignNow**: retired. Do not register a SignNow webhook.
 
 ### Redeployment (After Code Changes)
 

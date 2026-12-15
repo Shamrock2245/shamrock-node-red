@@ -1,6 +1,7 @@
 # ⚡ CAPABILITIES.md — What the Node-RED System Can Do
 
-> **Complete feature inventory organized by business function. Updated 2026-03-10.**
+> **Feature notes below. Enablement is [`STATUS.md`](../STATUS.md), checked 2026-12-15.**  
+> A row that says Live for a disabled tab is wrong. Those rows are corrected here. Rows left as Live were not re-proven in production; the tab or endpoint they name still exists.
 
 ---
 
@@ -8,27 +9,28 @@
 
 | Capability | Implementation | Status |
 |---|---|---|
-| Jail roster scraping (Lee, Collier, Charlotte) | `exec` node → Python scrapers + GAS | ✅ Live |
-| New arrest detection across counties | The Scout tab, 5 AM cron | ✅ Live |
-| High-value bond filtering (>$2,500) | Filter function → Bounty Board | ✅ Live |
+| Jail roster scraping | Disabled `Run All Scrapers` exec and disabled Scraper Control tab. Scraping is `shamrock-leads`, fail closed | ⏸ Not this repo |
+| New arrest relay | The Scout tab, 5 AM, GAS `scrapeExpansionCounties`. Does not invent rows | Relay only |
+| High-value bond filtering (>$2,500) | Bounty Hunter tab (enabled) | Tab enabled |
 | Wix intake form processing | `/wix-intake` webhook | ✅ Live |
 | Magic link generation for indemnitors | Dashboard form → GAS URL builder → SMS | ✅ Live |
 | Telegram bot chat intake | `/webhook/telegram-bot` | ✅ Live |
 | WhatsApp inbound message handling | `/whatsapp` webhook | ✅ Live |
-| Lead follow-up automation (The Closer) | 30-min cron → GAS → SMS/WhatsApp drip | ✅ Live |
+| Lead follow-up automation (The Closer) | Closer tab is disabled | ⏸ Off |
 
 ## 📋 Case Management
 
 | Capability | Implementation | Status |
 |---|---|---|
-| Court date monitoring & display | GAS Court API → Dashboard table (green theme) | ✅ Live |
-| Court reminder SMS dispatch | Court Clerk tab, 30-min cron | ✅ Live |
+| Court date monitoring | Court Clerk tab is disabled. Case tracking is `shamrock-leads` PR #368 | ⏸ Off |
+| Court reminder SMS from Court Clerk | That tab is disabled. Do not send from it | ⏸ Off |
+| Court email and official reports | Court Email & Reports tab → leads `/api/automation/court-email-scan`, bond report, discharge report | Relay |
 | Court reminder manual override | Ops Center form → Twilio + WhatsApp | ✅ Live |
 | Court documents generation | Dashboard form → GAS webhook | ✅ Live |
 | Walk-Out Watch enrollment | Dashboard form → Watch list | ✅ Live |
 | Auto Check-In install/run | Dashboard buttons → GAS (weekly Monday 10 AM) | ✅ Live |
-| SignNow packet tracking | SignNow Tracker tab, 30-min cron (purple theme) | ✅ Live |
-| Document signing status monitoring | `/signnow-event` webhook | ✅ Live |
+| DocuSeal packet issue | Staff only, inside `shamrock-leads`. No tracker tab in this repo | Not Node-RED |
+| SignNow events | Retired. No `/signnow-event` endpoint | Retired |
 
 ## 🔎 Investigations
 
@@ -85,7 +87,7 @@
 | Scraper health matrix | Dashboard table (auto-refresh 120s) | ✅ Live |
 | Hydration logs feed | Dashboard template (cyan theme) | ✅ Live |
 | Error alerting to Slack | Catch nodes + error functions | ✅ Live |
-| No-show escalation | No-Show Escalation tab, hourly cron | ✅ Live |
+| No-show escalation | No-Show Escalation tab | ⏸ Off |
 | Staff performance reports | Staff Performance tab, Fri 5 PM cron | ✅ Live |
 | Data hydration logs | Dashboard template (cyan dev-ops theme) | ✅ Live |
 
@@ -94,34 +96,32 @@
 | Capability | Implementation | Status |
 |---|---|---|
 | Automated social media posting (3x/day) | Social Auto-Pilot tab | ✅ Live |
-| Weather-based social content | Weather Posting tab, 6 AM cron | ✅ Live |
-| Google review solicitation | Review Harvester tab, 10 AM cron | ✅ Live |
+| Weather-based social content | Weather Posting tab | ⏸ Off |
+| Google review solicitation | Review Harvester tab | ⏸ Off |
 
 ---
 
-## Dashboard Pages
+## Dashboard pages
 
-| Page | Groups | Purpose |
-|---|---|---|
-| Operations Radar | Booking Radar, Clerical Operations | Live arrests, scraper controls |
-| The Concierge (Ops) | Omni-Inbox, AI Ops & Controls | Chat feed, AI toggle, FAQ gauge |
-| The Analyst (Risk Ops) | Background Investigations, Underwriting | Background checks, risk scoring |
-| Revenue & Closing Ops | Sales Funnel & Metrics, Packet Tracking | Charts, SignNow tracker, magic links |
-| DevOps & Infrastructure | System Health, DevOps Command Center | Gauges, ElevenLabs dialer |
-| Agency Management | Automated Reporting, Client & Payment, Court Dates | Reports, payment recon, court table |
-| Operations | Court Filings Generator, AI Automation Control | Court docs, walk-out watch, check-ins |
-| Ops Center | Command & Control, Advanced Automations | AI Toggle, Panic Button, Court Override, Magic Link, Collections |
+Names and paths from `ui-page` nodes:
+
+| Page | Path |
+|---|---|
+| Command Center | `/home` |
+| Booking Radar | `/radar` |
+| Concierge & Inbox | `/concierge` |
+| Risk & Underwriting | `/analyst` |
+| Revenue & Closing | `/revenue` |
+| Infrastructure | `/infrastructure` |
+| Agency Mgmt | `/management` |
+| Reporting Ops | `/operations` |
+| Ops Tools | `/ops-center` |
+| Scraper Control | `/scraper-control` |
+| Automation Builder | `/workflows` |
+| Errors | `/errors` |
 
 ---
 
-## Summary Stats
-- **Total flow tabs**: 19 (1 disabled pending 10DLC)
-- **Total nodes**: 643
-- **Function nodes**: 208 (153.7 KB production code, avg 757 chars)
-- **HTTP endpoints**: 14
-- **Scheduled triggers**: 51
-- **Dashboard pages**: 8
-- **Dashboard groups**: 20
-- **Fully operational capabilities**: 40+
-- **Stub functions**: 0
-- **Disabled tabs**: 1 (WhatsApp Campaigns — awaiting 10DLC approval)
+## Summary
+
+Live counts are in [`STATUS.md`](../STATUS.md): 36 tabs (27 enabled), 1167 nodes, 15 `http in` endpoints, 12 dashboard pages, 35 groups. Nine tabs are disabled, not one.

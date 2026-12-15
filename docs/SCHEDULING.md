@@ -1,7 +1,8 @@
 # ⏰ SCHEDULING.md — Cron Schedule Bible
 
-> **Every automated trigger in Node-RED, organized by time.**
-> Total: 39 scheduled triggers across 15 tabs.
+> **This timetable is not the live schedule.** It was written when GAS Scheduler, Court Clerk, The Closer, Weather Posting, Review Harvester, and a SignNow Tracker tab were described as running.  
+> **2026-12-15:** those tabs are disabled or absent. The 6 AM `Run All Scrapers` inject is node-disabled. `scripts/paused-outbound-tabs.json` forces Court Clerk, Closer, GAS Scheduler, No-Show Escalation, Weather Posting, and Risk Mitigation Loop off.  
+> Enablement is [`STATUS.md`](../STATUS.md). Do not turn a row below back on to match this file.
 
 ---
 

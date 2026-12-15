@@ -1,6 +1,16 @@
 # 📑 FLOWS.md — Detailed Flow Tab Reference
 
-> **Deep dive into every flow tab — what each node does, how data moves, and what's wired. Updated 2026-03-17.**
+> **Narrative below was written 2026-03-17 and is not the runtime inventory.**  
+> **Current tabs, enablement, and counts:** [`STATUS.md`](../STATUS.md) (verified 2026-12-15 against `flows.json`).  
+> Where this file names a tab or endpoint that STATUS says is disabled or absent, STATUS wins.
+
+Absent from `flows.json`: **SignNow Tracker**, **Intake Pipeline**, `/signnow-event`, `/intake-pipeline`.
+
+Disabled tabs: The Court Clerk, The Closer, GAS Scheduler, WhatsApp Campaigns, Review Harvester, No-Show Escalation, Weather Posting, Scraper Control, Risk Mitigation Loop.
+
+Node-disabled on The Digital Workforce: **6 AM Daily Scrape** and **Run All Scrapers** (the command still points at archived `swfl-arrest-scrapers`). Do not enable them. Scrapers fail closed in `shamrock-leads`.
+
+Clerk-of-court case tracking is specced in `shamrock-leads` PR #368. The enabled court path is **Court Email & Reports**, which relays leads automation. It is not the case record.
 
 ---
 
@@ -61,7 +71,7 @@ All 12 displays have: inject timer → builder function → styled template
 ⏱ 30s   → Build Shamrock's Leads Data       → Bounty Board (gold theme 🏆)
 ⏱ 30s   → Build Live Chat Feed Data         → Omni-Inbox (blue theme 💬)
 ⏱ 60s   → Build Red Flag Ledger Data        → Red Flag Ledger (red theme 🚩)
-⏱ 60s   → Build SignNow Tracker Data        → Signing Pipeline (purple theme 📝)
+⏱ 60s   → signing-pipeline template (historical). No SignNow Tracker tab
 ⏱ 120s  → Build Hydration Logs Data         → Data Hydration (cyan theme 💧)
 ⏱ 300s  → Build Court Events Data           → Court Dates (green theme ⚖️)
 ⏱ 60s   → Build Revenue Snapshot Data       → Revenue Chart
@@ -82,8 +92,7 @@ All 12 displays have: inject timer → builder function → styled template
 ### Webhook Routes
 ```
 /intake-start        ──→ Mark Pending (global context) ──→ Update dashboard
-/intake-complete     ──→ Mark Complete ──→ Prep SignNow Payload ──→ GAS SignNow
-/signnow-event       ──→ Format "Signed" Alert ──→ POST to #bonds-live
+/intake-complete     ──→ Mark Complete ──→ forward to GAS / leads (no SignNow packet from this repo)
 /whatsapp            ──→ Trigger GAS (Twilio) ──→ AI Conversation Handler
 /telegram            ──→ Trigger GAS (Telegram) ──→ AI Conversation Handler
 /webhook/scout       ──→ Filter Bounty > $2,500 ──→ Bounty Board + Slack
@@ -93,13 +102,15 @@ All 12 displays have: inject timer → builder function → styled template
 /webhook/telegram-miniapp    ──→ Process MiniApp Data ──→ GAS MiniApp
 /webhook/scraper-results     ──→ Process Scraper Results ──→ Log to GAS + Dashboard
 
-6 AM Daily Scrape (cron) ──→ Run All Scrapers (exec) ──→ Log stdout
+6 AM Daily Scrape is **node-disabled**. Do not wire it to `swfl-arrest-scrapers`.
 Set Globals on Start (once) ──→ Configure Global Vars (all URLs, keys set)
 ```
 
 ---
 
-## Tab 3: GAS Scheduler
+## Tab 3: GAS Scheduler — DISABLED
+
+The tab is disabled and `paused-outbound-tabs.json` forces it off. The 16 tasks below do not run.
 
 **Purpose**: Master cron scheduler for all GAS backend tasks.
 **Node count**: 103
@@ -129,16 +140,18 @@ Each follows: `Inject (timer) → Hardened Prep Function → HTTP POST to GAS �
 
 ---
 
-## Tabs 4-21: Specialized Automation Flows (All ✅ 100%)
+## Older specialized tabs
+
+Headings below that do not say DISABLED or NOT IN flows.json may still describe an enabled tab. Confirm in [`STATUS.md`](../STATUS.md) before treating a cron as running.
 
 ### Social Auto-Pilot (13 nodes)
 Three daily crons (8 AM, 2 PM, 8 PM) → Fetch content from GAS → OpenAI generation → Post to platforms → Log to Slack
 
-### The Court Clerk (11 nodes)
-30-min cron → GAS Court API → Parse dates → Filter upcoming → Send SMS reminders via Twilio + Slack alert
+### The Court Clerk — DISABLED
+Tab is off. Case tracking is `shamrock-leads` PR #368. Do not send Twilio reminders from this tab. Enabled relay: Court Email & Reports → `POST /api/automation/court-email-scan` on `LEADS_PUBLIC_URL`.
 
-### The Closer (11 nodes)
-30-min cron → Fetch stale leads from GAS → Filter by age (72h lookback) → Send follow-up SMS/WhatsApp (max 20/run)
+### The Closer — DISABLED
+Tab is off (`paused-outbound-tabs.json`). Do not send client drips by enabling it.
 
 ### Morning Briefing (12 nodes)
 7 AM cron → GAS Briefing API (arrests, intakes, revenue, compliance) → System Health Check → Combine → Format Block Kit → POST to Slack #ops
@@ -149,43 +162,41 @@ Hourly cron → Fetch unposted bonds (Lee, Collier, Charlotte) → Filter >$2,50
 ### Watchdog (13 nodes)
 5-min cron → Check ngrok (localhost:4040/api/tunnels) → Check GAS (healthCheck) → Check Wix (HEAD shamrockbailbonds.biz) → Collect → Evaluate → Alert if degraded
 
-### WhatsApp Campaigns (14 nodes) ⏸ DISABLED
-30-min cron → Fetch campaign queue from GAS → Send WhatsApp via Twilio → Log delivery. *Awaiting 10DLC approval from Twilio.*
+### WhatsApp Campaigns — DISABLED
+Outbound drip tab is off.
 
-### SignNow Tracker (16 nodes)
-30-min cron → Fetch pending docs → Categorize by age (2h gentle, 12h moderate, 24h urgent, 30h+ escalate) → Follow-up SMS → Slack summary
+### SignNow Tracker — NOT IN flows.json
+SignNow is retired. DocuSeal packets are staff-issued in `shamrock-leads`. There is no paperwork-tracker tab to rename.
 
-> **Note (2026-09):** Treat this tab as **Paperwork / DocuSeal** status monitoring. SignNow is retired; DocuSeal is the sole active signing provider. Flow JSON node names may still say SignNow until a separate flow rename.
-
-### Review Harvester (13 nodes)
+### Review Harvester — DISABLED
 10 AM cron → Fetch bonds posted in last 48h → Filter eligible (exclude already reviewed) → Send review solicitation SMS → Slack report
 
 ### Payment Reminders (13 nodes) ✅ ENABLED
 9 AM cron → Fetch upcoming payments (3 days ahead + overdue) → Send reminders via SMS + WhatsApp → Slack report
 
-### No-Show Escalation (12 nodes)
-Hourly cron → Fetch compliance status (court dates, check-ins, GPS) → Detect missed court → Escalate via Slack + SMS (48h threshold)
+### No-Show Escalation — DISABLED
+Forced off in `paused-outbound-tabs.json`.
 
-### Intake Pipeline (17 nodes)
-`/intake-pipeline` webhook → Validate intake data → Create SignNow packet → Send signing link → Alert Slack → Pipeline complete confirmation
+### Intake Pipeline — NOT IN flows.json
+Do not recreate a path that creates a signing packet or sends a signing link.
 
 ### Revenue Snapshot (11 nodes)
 6 PM cron → Fetch daily revenue from GAS (SwipeSimple) → Calculate stats (today vs yesterday + projections) → Format → POST to Slack
 
-### The Scout (11 nodes)
-5 AM cron → Build target county list (Lee, Collier, Charlotte + expansion targets: Sarasota, Hendry, Manatee) → Scrape → Parse results → Slack report
+### The Scout (enabled relay, not a scraper)
+5:00 AM cron → `scrapeExpansionCounties` via `GAS_WEBHOOK_URL` → parse → Slack. Zero new arrests drops the message. Do not invent bookings. Source contracts live in `shamrock-leads` and fail closed.
 
 ### Staff Performance (11 nodes)
 Friday 5 PM cron → Fetch weekly stats (bonds written, revenue, response time, satisfaction) → Build leaderboard → Format → POST to Slack
 
-### Weather Posting (12 nodes)
-6 AM cron → Fetch Fort Myers weather (Open-Meteo API) → Analyze & decide post relevance → Generate content → POST to platforms → Slack report
+### Weather Posting — DISABLED
+Forced off.
 
 ### Bond Renewal Reminders (nodes)
 Daily 8 AM cron → GAS `checkBondRenewals` → Filter bonds approaching renewal date → Send SMS reminders via Twilio → POST summary to Slack #ops
 
-### Scraper Control (nodes)
-Dashboard UI + crons → Orchestrate scraper fleet (Lee, Charlotte, Collier, DeSoto, Hendry, Manatee, Sarasota) → Status display → Manual trigger buttons → Exec node for Docker containers → Health logging
+### Scraper Control — DISABLED
+This tab dispatched GitHub Actions on archived `swfl-arrest-scrapers`. Leave it off. Do not add counties here.
 
 ---
 

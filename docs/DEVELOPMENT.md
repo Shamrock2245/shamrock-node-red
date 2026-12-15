@@ -8,7 +8,7 @@
 
 | Tool | Version | Install |
 |---|---|---|
-| Node.js | 18+ (current: 24.7) | `brew install node` |
+| Node.js | 22 (validate and deploy workflows) | CI uses `node-version: "22"` |
 | npm | 10+ | Comes with Node.js |
 | Git | 2.30+ | `brew install git` |
 | ngrok | Latest | `brew install ngrok` |
@@ -63,7 +63,7 @@ shamrock-node-red/
 │   └── images/                  # Diagrams and visual assets
 │
 ├── node_red_data/               # ⚡ Node-RED userDir (THE RUNTIME)
-│   ├── flows.json               # Master flow definitions (766 nodes, 21 tabs)
+│   ├── flows.json               # Master flow definitions (1167 nodes, 36 tabs)
 │   ├── flows_cred.json          # Encrypted credentials (DO NOT COMMIT)
 │   ├── settings.js              # Server configuration
 │   ├── package.json             # Dashboard + contrib nodes
@@ -84,10 +84,7 @@ shamrock-node-red/
 2. Make changes visually
 3. Click **Deploy**
 4. Changes auto-save to `flows.json`
-5. Commit and push:
-   ```bash
-   git add -A && git commit -m "feat: description" && git push origin main
-   ```
+5. Commit on a branch and open a pull request. `Validate Node-RED Flows` runs on the PR. `Deploy Node-RED Flows` starts after a push to `main` changes `node_red_data/flows.json`, `settings.js`, or `package.json`.
 
 ### Option B: Script Injection (For Bulk Changes)
 
