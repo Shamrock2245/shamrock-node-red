@@ -1,123 +1,86 @@
 # 🌐 APIS.md — HTTP Endpoints & Webhooks
 
-> **Every HTTP endpoint Node-RED exposes or consumes.**
+> **Inbound routes below match `http in` nodes in `node_red_data/flows.json` on 2026-12-15.**  
+> There is no `/signnow-event` and no `/intake-pipeline`.
 
 ---
 
 ## Inbound Webhooks (Node-RED Receives)
 
-These are the `http in` nodes — external services POST data to Node-RED here.
+| Method | Endpoint | Tab | Purpose |
+|---|---|---|---|
+| POST | `/wix-intake` | Shamrock Automations | Wix intake relay. Wix only collects and displays |
+| POST | `/api/scraper/webhook` | Shamrock Automations | Scraper callback relay. Do not invent rows |
+| POST | `/intake-start` | The Digital Workforce (Advanced) | Intake started |
+| POST | `/intake-complete` | The Digital Workforce (Advanced) | Intake completed. Does not create a signing packet |
+| POST | `/whatsapp` | The Digital Workforce (Advanced) | Inbound WhatsApp |
+| POST | `/telegram` | The Digital Workforce (Advanced) | Inbound Telegram |
+| POST | `/webhook/scout` | The Digital Workforce (Advanced) | Arrest webhook relay |
+| POST | `/webhook/telegram-bot` | The Digital Workforce (Advanced) | Telegram bot |
+| POST | `/webhook/telegram-conversation` | The Digital Workforce (Advanced) | Telegram conversation |
+| POST | `/webhook/elevenlabs-status` | The Digital Workforce (Advanced) | Voice call status |
+| POST | `/webhook/telegram-miniapp` | The Digital Workforce (Advanced) | Mini-app payload. Client collects and displays only |
+| POST | `/webhook/scraper-results` | The Digital Workforce (Advanced) | Scraper result push. Fail closed |
+| POST | `/webhook/bluebubbles` | BlueBubbles iMessage Router | BlueBubbles events |
+| POST | `/internal/bb-send` | BlueBubbles iMessage Router | Internal iMessage send |
+| POST | `/webhook/speed-to-contact` | Speed-to-Contact (iMessage) | New-arrest contact relay |
 
-| Method | Endpoint | Source | Tab | Purpose |
-|---|---|---|---|---|
-| POST | `/wix-intake` | Wix Website | Shamrock Automations | New bail application intake |
-| POST | `/api/scraper/webhook` | Scraper scripts | Shamrock Automations | Scraper results callback |
-| POST | `/intake-start` | Wix Website | Digital Workforce | Client started intake form |
-| POST | `/intake-complete` | Wix Website | Digital Workforce | Client completed intake |
-| POST | `/signnow-event` | SignNow | Digital Workforce | Document signing events |
-| POST | `/whatsapp` | Twilio | Digital Workforce | Inbound WhatsApp messages |
-| POST | `/telegram` | Telegram | Digital Workforce | Inbound Telegram messages |
-| POST | `/webhook/scout` | Scout scraper | Digital Workforce | New arrest detection |
-| POST | `/webhook/telegram-bot` | Telegram Bot API | Digital Workforce | Bot direct messages |
-| POST | `/webhook/telegram-conversation` | Telegram | Digital Workforce | Conversation threads |
-| POST | `/webhook/elevenlabs-status` | ElevenLabs | Digital Workforce | Voice call status |
-| POST | `/webhook/telegram-miniapp` | Telegram Mini App | Digital Workforce | Mini-app data |
-| POST | `/webhook/scraper-results` | Scraper pipeline | Digital Workforce | Batch scraper output |
-| POST | `/intake-pipeline` | Wix/External | Intake Pipeline | Full intake pipeline |
+### Webhook authentication
 
-### Webhook Security Notes
+`node_red_data/settings.js` `httpNodeMiddleware` runs on every `http in` request.
 
-> ⚠️ **Currently**: All webhooks are **openly accessible** — no authentication.
->
-> **Recommended**: Add HMAC signature verification or shared secret headers.
+When `WEBHOOK_HMAC_SECRET` is set, the middleware accepts the request if `x-webhook-secret` or `x-api-key` matches that secret (shared-secret compare, not an HMAC signature). These paths skip the check: `/whatsapp`, `/telegram`, `/webhook/telegram-bot`, `/webhook/telegram-conversation`, `/webhook/telegram-miniapp`, `/webhook/elevenlabs-status`, `/webhook/bluebubbles`.
 
-```
-# Example: validate incoming webhook
-const secret = env.get('WEBHOOK_SECRET');
-const signature = msg.req.headers['x-webhook-signature'];
-const valid = crypto.createHmac('sha256', secret).update(JSON.stringify(msg.payload)).digest('hex');
-if (signature !== valid) { msg.statusCode = 401; return null; }
-```
+When `WEBHOOK_HMAC_SECRET` is empty, the middleware logs a warning and allows the other paths through.
 
 ---
 
 ## Outbound API Calls (Node-RED Sends)
 
-### Google Apps Script Endpoints
+GAS calls use `GAS_WEBHOOK_URL` from the environment (`@518` / `V518`). Do not hardcode an `/exec` URL. Send `apiKey` in the JSON body or query string. If the env var is missing, resolvers skip the call.
 
-| Target | URL Pattern | Method | Purpose |
-|---|---|---|---|
-| GAS Investigator | `script.google.com/macros/s/.../exec` | POST | Background checks |
-| GAS Link Generator | `script.google.com/macros/s/.../exec` | POST | Magic link creation |
-| GAS SignNow Webhook | `script.google.com/macros/s/.../exec` | POST | Document processing |
-| GAS Conversation Handler | `script.google.com/macros/s/.../exec` | POST | Chat processing |
-| GAS MiniApp Handler | `script.google.com/macros/s/.../exec` | POST | Mini-app data |
-| GAS Court API | `script.google.com/macros/s/.../exec` | GET/POST | Court dates |
-| GAS Scraper | `script.google.com/macros/s/.../exec` | POST | Scraper orchestration |
-| GAS Scheduler (15 tasks) | `script.google.com/macros/s/.../exec` | POST | Scheduled task execution |
+Leads calls use `LEADS_PUBLIC_URL` (fallback `DASHBOARD_PUBLIC_URL` / `LEADS_URL`), including:
+
+| Path | Tab |
+|---|---|
+| `POST /api/automation/court-email-scan` | Court Email & Reports |
+| `POST /api/automation/bond-report` | Court Email & Reports |
+| `POST /api/automation/discharge-report` | Court Email & Reports |
+| `POST /api/automation/lead-qualification` | Morning Prospecting Call List |
+
+Clerk-of-court case state is specced in `shamrock-leads` PR #368. These routes are relays.
+
+DocuSeal packets are not created from Node-RED. SignNow outbound actions are retired.
 
 ### Slack API
 
 | Target | URL | Method | Purpose |
 |---|---|---|---|
-| chat.postMessage | `https://slack.com/api/chat.postMessage` | POST | All Slack alerts |
+| chat.postMessage | `https://slack.com/api/chat.postMessage` | POST | Slack alerts |
 
 ### Twilio API
 
 | Target | URL | Method | Purpose |
 |---|---|---|---|
-| Send SMS | `https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages` | POST | SMS dispatch |
-| WhatsApp | Same endpoint, `To: whatsapp:+1...` | POST | WhatsApp messages |
+| Messages | `https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages` | POST | SMS. WhatsApp uses the same endpoint with a `whatsapp:` address. Client blasts stay staff-gated |
 
 ### ElevenLabs API
 
-| Target | URL | Method | Purpose |
-|---|---|---|---|
-| Initiate Call | `https://api.elevenlabs.io/v1/...` | POST | AI voice calls |
+Voice calls use the ElevenLabs API from nodes that already exist. Do not add a new client-facing blast.
 
 ---
 
-## Dashboard API (Built-in)
-
-Node-RED Dashboard 2.0 serves the dashboard UI:
+## Dashboard
 
 | URL | Purpose |
 |---|---|
-| `http://localhost:1880/dashboard` | Operations Dashboard |
-| `http://localhost:1880/` | Node-RED Editor |
-| `http://localhost:1880/flows` | Admin API — flow definitions |
-| `http://localhost:1880/nodes` | Admin API — installed nodes |
+| `http://localhost:1880/dashboard` | Dashboard UI (12 pages; paths include `/home`, `/radar`, `/concierge`, `/workflows`) |
+| `http://localhost:1880/` | Node-RED editor (`adminAuth` in `settings.js`) |
+
+Editor admin routes such as `/flows` require that login. Do not document them as open.
 
 ---
 
-## API Response Handling
+## Rate limits
 
-### Current State
-Most outbound `http request` nodes are **fire-and-forget** — they don't check the response.
-
-### Recommended Pattern
-```javascript
-// In a function node AFTER every http request:
-if (msg.statusCode !== 200) {
-    node.error(`API call failed: ${msg.statusCode}`, msg);
-    msg.payload = {
-        error: true,
-        statusCode: msg.statusCode,
-        body: msg.payload
-    };
-    return [null, msg]; // Output 2 = error path
-}
-return [msg, null]; // Output 1 = success path
-```
-
----
-
-## Rate Limits to Respect
-
-| Service | Limit | Current Usage |
-|---|---|---|
-| Twilio SMS | 1 msg/sec (standard) | Well within |
-| Slack API | 1 req/sec per workspace | ~100 msgs/day |
-| GAS Web App | 20,000 calls/day | ~2,000/day |
-| ElevenLabs | Varies by plan | Low volume |
-| Telegram Bot | 30 msgs/sec | Low volume |
+Twilio, Slack, GAS, ElevenLabs, and Telegram each enforce their own limits. This repo does not record a measured calls-per-day figure. Size new crons against the provider's current quota, not against an old estimate in this file.

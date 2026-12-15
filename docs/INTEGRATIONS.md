@@ -21,8 +21,8 @@
         └──────────┘       └─────────┘│       │        │
                                       ▼       ▼        ▼
                                ┌─────────┐┌────────┐┌──────────┐
-                               │Telegram ││Eleven  ││ County   │
-                               │  Bot    ││ Labs   ││ Jails    │
+                               │Telegram ││Eleven  ││  leads   │
+                               │ collect ││ Labs   ││   SoR    │
                                └─────────┘└────────┘└──────────┘
 ```
 
@@ -32,11 +32,11 @@
 
 | Field | Value |
 |---|---|
-| **Purpose** | Heavy backend processing — PDFs, CRM, court dates, scraping, AI |
-| **Protocol** | HTTP POST to GAS web app URLs |
-| **Auth** | API key in query params or request body |
-| **Node-RED Nodes** | `http request` nodes labeled "GAS ..." |
-| **Flow Tabs Using** | Shamrock Automations, Digital Workforce, GAS Scheduler, Court Clerk, The Closer |
+| **Purpose** | Apps Script factory this repo still calls. Not the CRM, not the case record, not the scraper owner |
+| **Protocol** | HTTP to `GAS_WEBHOOK_URL` (`@518` / `V518`). Never hardcode an `/exec` URL |
+| **Auth** | `apiKey` in the JSON body or query string. GAS drops headers |
+| **Node-RED Nodes** | `http request` nodes after a resolve-URL function |
+| **Flow Tabs Using** | Enabled tabs that still post to GAS. GAS Scheduler, Court Clerk, and The Closer are disabled |
 
 ### GAS Endpoints Called by Node-RED
 
@@ -130,17 +130,17 @@
 | **Protocol** | Super CRM → DocuSeal; Node-RED may observe paperwork / leads status |
 | **Auth** | DocuSeal / leads secrets (not SignNow) |
 | **Node-RED Nodes** | `http in` / `http request` toward **leads** paperwork paths |
-| **Flow Tabs Using** | Digital Workforce, Paperwork / DocuSeal Tracker (formerly “SignNow Tracker”) |
+| **Flow Tabs Using** | No DocuSeal or SignNow tracker tab. Paperwork Chase (iMessage) reads leads `/api/paperwork/pending` and does not issue a packet |
 
-**SignNow is retired.** Do not configure `SIGNNOW_*` for live paperwork. Historical tracker tab names may still appear in flow JSON until a separate flow rename; treat them as paperwork/DocuSeal.
+**SignNow is retired.** Do not configure `SIGNNOW_*`. There is no SignNow Tracker tab in `flows.json`.
 
 ### Paperwork / DocuSeal events
 
 | Event | Action |
-|---|---|---|---|---|
-| DocuSeal submission complete | Alert / GAS or leads processing |
+|---|---|
+| DocuSeal submission complete | Logged in Super CRM. Node-RED does not issue the packet |
 | Staff-issued invite | Logged via Super CRM |
-| Legacy SignNow events | Historical / fail-closed only |
+| Legacy SignNow events | Retired |
 
 ---
 
@@ -272,9 +272,8 @@ Google Drive  →  Completed Bonds / OSI|PALMETTO / LastName, F_YYYYMMDD /
 | Field | Value |
 |---|---|
 | Agent Name | Brendan O'Neal |
-| License # | P139768 |
 | Phone | (239) 332-2245 |
-| Source files | Super CRM DocuSeal issuance; legacy SignNow senders remain fail-closed |
+| Source | Super CRM DocuSeal issuance in `shamrock-leads`. Node-RED does not issue packets |
 
 ---
 

@@ -1,4 +1,7 @@
 # 🔧 Shamrock Node-RED Production Patch Report
+
+> Historical notes from 2026-03-10. Node counts, SignNow steps, and the tab list in this file are not the current runtime. Use [`STATUS.md`](../STATUS.md).
+
 **Date:** March 10, 2026  
 **Commit:** `0846406` → `main` branch  
 **Scope:** `node_red_data/flows.json`  

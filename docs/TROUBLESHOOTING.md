@@ -19,7 +19,7 @@ pkill -f "node-red"
 
 # Wait and restart
 sleep 2
-cd /Users/brendan/Desktop/shamrock-active-software/shamrock-node-red/node_red_data
+cd node_red_data
 npx node-red -u .
 ```
 

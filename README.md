@@ -10,21 +10,23 @@
 
 ## True status
 
-See **[`STATUS.md`](./STATUS.md)**. In the Shamrock stack this repo is our **open-source Zapier / n8n**: visual flows, crons, and webhooks that glue GAS, leads, Twilio, Slack, Telegram, DocuSeal/paperwork, and health checks. It is **not** the Super CRM UI (`shamrock-leads`) and **not** the Bail School LMS (`shamrock-bail-school`).
+See **[`STATUS.md`](./STATUS.md)**. Counts below were checked against `node_red_data/flows.json` on 2026-12-15.
+
+This repo is the visual orchestration layer: flows, crons, and webhooks among GAS, `shamrock-leads`, Twilio, Slack, Telegram, and health checks. **`shamrock-leads` is the Super CRM and the system of record** for leads, cases, and paperwork. This repo is not that UI, and it is not the Bail School LMS (`shamrock-bail-school`). Wix and Telegram only collect and display; they do not hold business logic or secrets. SignNow is retired. DocuSeal packets are staff-issued inside Super CRM.
 
 ---
 
 ## What This Is
 
-This is the **Node-RED instance** for Shamrock Bail Bonds. It acts as the central orchestration layer that:
+This is the **Node-RED instance** for Shamrock Bail Bonds. It routes work. It does not own CRM, case, or jail data.
 
-- 🔗 **Routes** data between Wix, Google Apps Script, Twilio, Slack, Telegram, DocuSeal/paperwork (SignNow retired), and ElevenLabs
-- 🤖 **Powers** 9 AI agents (The Concierge, Clerk, Analyst, Investigator, Closer, Court Clerk, Bounty Hunter, Watchdog, Scout)
-- 📊 **Serves** a 10-page Operations Dashboard with premium dark glassmorphism styling
-- ⏰ **Runs** 64 scheduled automations (scrapers, reminders, reports, health checks, backups)
-- 📡 **Handles** 14 inbound webhook endpoints (HMAC-authenticated)
-- 📞 **Orchestrates** 5-channel outreach (SMS, WhatsApp, Telegram, Email, ElevenLabs Voice)
-- 🗄️ **Integrates** with MongoDB Atlas for event logging and arrest data analytics
+- **Routes** events among Wix, Google Apps Script, Twilio, Slack, Telegram, leads, and ElevenLabs. DocuSeal stays inside `shamrock-leads`. SignNow is retired.
+- **Hosts** nine named agent tabs (Concierge, Clerk, Analyst, Investigator, Closer, Court Clerk, Bounty Hunter, Watchdog, Scout). The Closer and Court Clerk tabs are disabled. The Clerk scraper exec is disabled. See [`.agents/AGENTS.md`](.agents/AGENTS.md).
+- **Serves** 12 dashboard pages (`ui-page`) and 35 groups.
+- **Defines** 98 inject nodes (71 of them sit on enabled tabs). The 6 AM scraper inject is disabled.
+- **Exposes** 15 `http in` endpoints. `settings.js` checks a shared secret (`x-webhook-secret` or `x-api-key` against `WEBHOOK_HMAC_SECRET`) except on the provider paths listed in that file. If the secret is unset, those other webhooks are allowed through.
+- **Relays** staff-approved outreach. It does not blast SMS, WhatsApp, or iMessage on its own.
+- **Can** call MongoDB from two nodes. Arrest and case records live in `shamrock-leads`.
 
 ---
 
@@ -74,15 +76,15 @@ To make a failing validation hold production back, pick one of these later:
 
 | Document | Purpose |
 |---|---|
-| [OVERVIEW.md](docs/OVERVIEW.md) | 🗺 Visual map — ecosystem diagram, intake pipeline, 24-hour cycle |
-| [SYSTEM.md](docs/SYSTEM.md) | Architecture, tech stack, directory layout, flow tab map |
-| [AGENTS.md](.agents/AGENTS.md) | 🤖 Digital workforce — 9 AI agents with roles, data flows, KPIs |
+| [OVERVIEW.md](docs/OVERVIEW.md) | Ecosystem map. `shamrock-leads` is the system of record |
+| [SYSTEM.md](docs/SYSTEM.md) | Architecture. Tab inventory is STATUS.md |
+| [AGENTS.md](.agents/AGENTS.md) | Nine named roles. Closer, Court Clerk, and the scraper exec are paused |
 | [INTEGRATIONS.md](docs/INTEGRATIONS.md) | External services — GAS, Twilio, Slack, Telegram, DocuSeal (SignNow retired), ElevenLabs |
 | [APIS.md](docs/APIS.md) | HTTP endpoints, webhooks, rate limits, security |
 | [CAPABILITIES.md](docs/CAPABILITIES.md) | Feature inventory — 40+ capabilities by business function |
 | [FLOWS.md](docs/FLOWS.md) | Detailed reference for every flow tab |
 | [TASKS.md](docs/TASKS.md) | Prioritized backlog with effort estimates |
-| [SCHEDULING.md](docs/SCHEDULING.md) | Cron schedule bible — daily timeline, intervals, collision risks |
+| [SCHEDULING.md](docs/SCHEDULING.md) | Older timetable. Disabled tabs in that file are not running |
 | [SECURITY.md](docs/SECURITY.md) | PII handling, secrets management, compliance |
 | [DEVELOPMENT.md](docs/DEVELOPMENT.md) | Developer & AI agent onboarding, conventions, deployment guide |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common issues and fixes |
@@ -94,61 +96,75 @@ To make a failing validation hold production back, pick one of these later:
 ## System Architecture
 
 ```
-  ┌─────────┐  ┌─────────┐  ┌──────────┐  ┌─────────┐  ┌──────────┐
-  │   Wix   │  │ Twilio  │  │Telegram  │  │DocuSeal │  │  County  │
-  │ Website │  │SMS/WA   │  │   Bot    │  │(active) │  │  Jails   │
-  └────┬────┘  └────┬────┘  └────┬─────┘  └────┬────┘  └────┬─────┘
-       │            │            │              │             │
-       └────────────┴────────────┴──────┬───────┴─────────────┘
-                                        │
-                               ┌────────▼────────┐
-                               │    NODE-RED      │
-                               │  21 Flow Tabs   │
-                               │  766 Nodes      │
-                               │  58 Scheduled   │
-                               │  14 Webhooks     │
-                               └───┬─────────┬────┘
-                                   │         │
-       ┌───────────────────────────┘         └──────────────────────┐
-       │                                                            │
-  ┌────▼────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────▼──┐
-  │ Google  │  │  Slack   │  │ Eleven   │  │ MongoDB  │  │ Dashboard │
-  │  Apps   │  │  Ops     │  │  Labs    │  │  Atlas   │  │ 10 Pages  │
-  │ Script  │  │  Hub     │  │  Voice   │  │  Events  │  │ 26 Groups │
-  └─────────┘  └──────────┘  └──────────┘  └──────────┘  └───────────┘
+  ┌─────────┐  ┌─────────┐  ┌──────────┐  ┌──────────────┐
+  │   Wix   │  │ Twilio  │  │Telegram  │  │ shamrock-    │
+  │ collect │  │SMS/WA   │  │ collect  │  │ leads (SoR)  │
+  └────┬────┘  └────┬────┘  └────┬─────┘  └──────┬───────┘
+       │            │            │               │
+       └────────────┴────────────┴───────┬───────┘
+                                         │
+                               ┌─────────▼────────┐
+                               │    NODE-RED       │
+                               │  36 tabs (27 on)  │
+                               │  1167 nodes       │
+                               │  98 injects       │
+                               │  15 http-in       │
+                               └───┬──────────┬────┘
+                                   │          │
+                    ┌──────────────┘          └─────────────┐
+                    │                                       │
+               ┌────▼────┐  ┌──────────┐  ┌──────────┐  ┌───▼───────┐
+               │  GAS    │  │  Slack   │  │ Eleven   │  │ Dashboard │
+               │ @518    │  │          │  │  Labs    │  │ 12 pages  │
+               └─────────┘  └──────────┘  └──────────┘  └───────────┘
 ```
+
+DocuSeal is not a Node-RED peer. Staff issue packets in Super CRM. County jails are not scraped from this repo.
 
 ---
 
 ## Flow Tabs at a Glance
 
-| Tab | Status | Key Function |
+Verified from `node_red_data/flows.json` on 2026-12-15. `disabled: true` on the tab is off. There is no Intake Pipeline tab and no SignNow / DocuSeal tracker tab.
+
+| Tab | Status | Key function |
 |---|---|---|
-| Shamrock Automations | ✅ Live | Main ops dashboard, forms, scrapers, reporting |
-| The Digital Workforce | ✅ Live | Webhook router for all inbound events |
-| GAS Scheduler | ✅ Live | Master scheduler for 16 GAS tasks |
-| Social Auto-Pilot | ✅ Live | 3x daily social posts |
-| The Court Clerk | ✅ Live | Court date monitoring & reminders |
-| The Closer | ✅ Live | Lead follow-up automation |
-| Morning Briefing | ✅ Live | Daily Slack ops summary |
-| The Bounty Hunter | ✅ Live | High-value bond tracking |
-| Watchdog | ✅ Live | System health (5-min check) |
-| WhatsApp Campaigns | ⏸ Disabled | Outbound drip campaigns (awaiting 10DLC) |
-| Paperwork / DocuSeal Tracker | ✅ Live | DocuSeal/paperwork status (formerly SignNow Tracker tab) |
-| Review Harvester | ✅ Live | Google review solicitation |
-| Payment Reminders | ✅ Live | Payment collection + reminders |
-| No-Show Escalation | ✅ Live | FTA detection & warrants |
-| Intake Pipeline | ✅ Live | New intake processing |
-| Revenue Snapshot | ✅ Live | Daily revenue summary |
-| The Scout | ✅ Live | New county arrest detection |
-| Staff Performance | ✅ Live | Weekly performance reports |
-| Weather Posting | ✅ Live | Weather-based social content |
-| Bond Renewal Reminders | ✅ Live | Daily 8AM bond renewal checks |
-| Scraper Control | ✅ Live | Scraper fleet orchestration |
-| Lead Qualification Engine | ✅ Live | Score + concierge + hot/warm Slack (15 min) |
-| Morning Prospecting Call List | ✅ Pack | 07:30 ET TOP N call list → Slack staff only |
-| Bond Lifecycle Manager | ✅ Live | Stuck stages, missing court, closer (30 min) |
-| Risk Mitigation Loop | ✅ Live | Flight risk, court proximity, check-ins, FTA |
+| Shamrock Automations | On | Dashboard forms and ops relays |
+| The Digital Workforce (Advanced) | On | Inbound webhooks. 6 AM scrape exec is node-disabled |
+| Social Auto-Pilot | On | Social post crons |
+| Morning Briefing | On | Daily Slack ops summary |
+| The Bounty Hunter | On | High-value bond relay |
+| Watchdog | On | Health checks |
+| Payment Reminders | On | Payment reminder cron (kept enabled) |
+| Revenue Snapshot | On | Daily revenue summary |
+| The Scout | On | 5 AM GAS `scrapeExpansionCounties` relay. Not the scraper |
+| Staff Performance | On | Weekly performance report |
+| Bond Renewal Reminders | On | Renewal check (kept enabled) |
+| Repeat Offender Alerts | On | Repeat-offender relay |
+| BlueBubbles iMessage Router | On | iMessage webhook relay (kept enabled) |
+| FindMy Tracker | On | FindMy poll via leads |
+| Speed-to-Contact (iMessage) | On | Arrest webhook relay (kept enabled) |
+| Paperwork Chase (iMessage) | On | Pending-paperwork chase via leads. Does not issue DocuSeal |
+| Court Email & Reports | On | Leads court-email scan and bond/discharge reports |
+| Dashboard Brand & Command | On | Dashboard theme and command center |
+| Lead Qualification Engine | On | Leads qualification sweep |
+| Bond Lifecycle Manager | On | Lifecycle sweep |
+| OSINT Intelligence | On | OSINT pack |
+| Ops Digest Pack | On | Ops digest |
+| Workflow Kit (Bus & Log) | On | Subflow kit and Automation Builder |
+| Public Site Monitors | On | Read-only public site probes |
+| iMessage & Tunnel Watchdog | On | iMessage health |
+| First Appearance Auto-CRM Watcher | On | Re-check unset bond amounts via leads |
+| Morning Prospecting Call List | On | 07:30 ET staff Slack call list |
+| The Court Clerk | Off | Forced off. Case tracking is `shamrock-leads` PR #368 |
+| The Closer | Off | Forced off. No client drip from this tab |
+| GAS Scheduler | Off | Forced off. 16 GAS jobs are not running from this tab |
+| WhatsApp Campaigns | Off | Outbound drip |
+| Review Harvester | Off | Review solicitation |
+| No-Show Escalation | Off | Forced off |
+| Weather Posting | Off | Forced off |
+| Scraper Control | Off | Would dispatch archived `swfl-arrest-scrapers` |
+| Risk Mitigation Loop | Off | Forced off |
 
 ---
 
@@ -168,12 +184,13 @@ python3 deploy_lifecycle_automations.py
 
 ## Key Rules
 
-1. **Node-RED is the Router, not the Processor** — heavy logic lives in GAS
-2. **Secrets in `.env`, never in function nodes** — use `env.get()` or credential nodes
-3. **Every HTTP request needs error handling** — Global Error Catch → Slack alerts
-4. **Webhook endpoints are HMAC-authenticated** — `httpNodeMiddleware` in `settings.js`
-5. **Dashboard forms MUST have `options`** — empty options = invalid node
-6. **Shutdown awareness** — every prep function checks `global.get('SYSTEM_SHUTDOWN')` before firing
+1. **Node-RED routes. `shamrock-leads` decides.** Leads, cases, paperwork, and county scraping live there. GAS `@518` / `V518` is the script factory this repo calls through `GAS_WEBHOOK_URL`.
+2. **Secrets in `.env`, never in function nodes.** Use `env.get()` or credential nodes. Do not hardcode a GAS `/exec` URL.
+3. **Every HTTP request needs error handling.** Global catch paths post to Slack, with the throttle already in the formatters.
+4. **Webhook gate is `httpNodeMiddleware` in `settings.js`.** It is a shared-secret compare, and listed provider paths skip it. An empty `WEBHOOK_HMAC_SECRET` lets the other paths through.
+5. **Dashboard forms need `options`.** Empty options make an invalid node.
+6. **Shutdown awareness.** Prep functions check `global.get('SYSTEM_SHUTDOWN')` before firing.
+7. **Paused tabs stay paused.** `start.sh` runs `scripts/enforce-paused-tabs.js`. Do not re-enable them to "finish" a flow.
 
 ---
 
@@ -181,15 +198,17 @@ python3 deploy_lifecycle_automations.py
 
 | Metric | Value |
 |--------|-------|
-| Total flow tabs | 21 (1 disabled pending 10DLC) |
-| Total nodes | 766 |
-| Function nodes | 262 |
-| HTTP request nodes | 140 |
-| Inject timers | 58 |
-| Dashboard pages | 10 |
-| Dashboard groups | 26 |
-| UI templates | 17 (premium dark glassmorphism) |
-| Stub functions | 0 |
+| Flow tabs | 36 (27 enabled, 9 disabled) |
+| Total nodes | 1167 |
+| Function nodes | 402 |
+| HTTP request nodes | 209 |
+| Inject nodes | 98 (71 on enabled tabs) |
+| `http in` endpoints | 15 |
+| Dashboard pages | 12 |
+| Dashboard groups | 35 |
+| UI templates | 27 |
+| Subflows | 11 |
+| Stub functions (`return msg;` or empty) | 0 |
 
 ---
 
@@ -218,7 +237,7 @@ shamrock-node-red/
 │   ├── dashboard-capabilities.md
 │   └── images/                  # Diagrams and visual assets
 ├── node_red_data/               # ⚡ Node-RED userDir (THE RUNTIME)
-│   ├── flows.json               # Master flow definitions (766 nodes)
+│   ├── flows.json               # Master flow definitions (1167 nodes, 36 tabs)
 │   ├── flows_cred.json          # Encrypted credentials (DO NOT COMMIT)
 │   ├── settings.js              # Server configuration
 │   ├── package.json             # Dashboard + contrib nodes
@@ -235,11 +254,12 @@ shamrock-node-red/
 
 | Repo | Purpose |
 |---|---|
-| [shamrock-bail-portal-site](https://github.com/Shamrock2245/shamrock-bail-portal-site) | Wix website + GAS backend |
-| **shamrock-node-red** (this repo) | Node-RED automation engine |
-| [shamrock-leads](https://github.com/Shamrock2245/shamrock-leads) | Super CRM + leads / arrest intelligence |
-| [shamrock-telegram-app](https://github.com/Shamrock2245/shamrock-telegram-app) | Telegram Mini-Apps (Netlify) |
+| [shamrock-leads](https://github.com/Shamrock2245/shamrock-leads) | Super CRM. System of record for leads, cases, and paperwork. County scrapers live here and fail closed |
+| [shamrock-bail-portal-site](https://github.com/Shamrock2245/shamrock-bail-portal-site) | Wix site. Collect and display only |
+| [shamrock-telegram-app](https://github.com/Shamrock2245/shamrock-telegram-app) | Telegram mini-apps. Collect and display only |
+| [shamrock-bail-school](https://github.com/Shamrock2245/shamrock-bail-school) | Bail School LMS |
+| **shamrock-node-red** (this repo) | Visual orchestration only |
 
 ---
 
-*Maintained by Shamrock Engineering & AI Agents · March 2026*
+*Checked against `flows.json` on 2026-12-15.*

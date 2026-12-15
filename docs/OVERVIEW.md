@@ -1,51 +1,37 @@
 # 🗺 OVERVIEW.md — The Big Picture
 
-> **Visual map of the entire Shamrock Node-RED ecosystem.**
-> For AI agents and humans who need to understand the whole system at a glance.
+> **Map of what this repo is allowed to touch. Runtime tabs: [`STATUS.md`](../STATUS.md).**  
+> `shamrock-leads` is the system of record for leads, cases, and paperwork.
 
 ---
 
-## 🌐 Ecosystem Map
+## Ecosystem
 
-Node-RED sits at the center of the Shamrock tech stack, routing data between 10+ external services.
+Node-RED routes. It does not own CRM, cases, or jail rosters.
 
-![Shamrock Digital Ecosystem](images/ecosystem_map.png)
+### What's connected
 
-### What's Connected
-
-| System | Direction | What Flows |
+| System | Direction | What flows |
 |---|---|---|
-| **Wix Website** | → Node-RED | Intake forms, magic link clicks, form submissions |
-| **Google Apps Script** | ← → Node-RED | PDF generation, CRM updates, court dates, AI processing |
-| **Twilio** | ← Node-RED | SMS reminders, WhatsApp campaigns, verification codes |
-| **Slack** | ← Node-RED | All operational alerts, daily briefings, error notifications |
-| **Telegram** | ← → Node-RED | Client chat bot, conversation handler, mini-app |
-| **SignNow** | ← → Node-RED | Document signing events, packet status tracking |
-| **ElevenLabs** | ← Node-RED | AI voice calls for outreach and reminders |
-| **County Jails** | → Node-RED | Arrest data via scrapers (Lee, Collier, Charlotte+) |
-| **SwipeSimple** | → Node-RED (via GAS) | Payment data, revenue tracking |
-| **OpenAI** | ← → GAS (via Node-RED) | AI-powered responses, risk analysis |
+| **Wix** | → Node-RED | Collected intake only. No business logic and no secrets on the client |
+| **shamrock-leads** | ← → Node-RED | System of record. Automation relays, paperwork state, scrapers (fail closed) |
+| **Google Apps Script** | ← Node-RED | Factory jobs via `GAS_WEBHOOK_URL` (`@518` / `V518`). Not the CRM |
+| **Twilio** | ← Node-RED | Staff-gated SMS / WhatsApp. Campaign and closer tabs are off |
+| **Slack** | ← Node-RED | Ops alerts and digests |
+| **Telegram** | ← → Node-RED | Collect and display. Webhooks are relays |
+| **DocuSeal** | staff in leads only | Not issued from Node-RED. SignNow is retired |
+| **ElevenLabs** | ← Node-RED | Voice nodes that already exist |
+| **County jails** | not this repo | Scraping is `shamrock-leads`. Scraper Control and the 6 AM exec are off |
 
 ---
 
-## 📋 Intake & Signing Pipeline
+## Intake and paperwork
 
-This is the core business flow — from arrest to bond posted, fully automated.
+Paperwork state lives in `shamrock-leads`. Staff issue DocuSeal there after Match → BondCase → surety → POA. Node-RED must not create a packet or send a signing link. SignNow is retired. The old 8-step picture that ended in a SignNow packet is not the current path.
 
-![Bail Bond Intake & Signing Pipeline](images/intake_signing_flow.png)
+Clerk-of-court case tracking is specced in `shamrock-leads` PR #368. This repo's Court Clerk tab is disabled. Court Email & Reports only relays leads.
 
-### The 8-Step Pipeline
-
-| Step | System | Action |
-|---|---|---|
-| 1. **Arrest Detected** | County Jail Scraper | Automated scrape finds new booking |
-| 2. **Node-RED Intake** | Node-RED | Routes arrest data, creates Slack alert |
-| 3. **Case File Created** | Google Apps Script | Full case record with charges, bond amount |
-| 4. **Magic Link Sent** | Twilio SMS | Indemnitor receives Wix intake link |
-| 5. **Forms Filled** | Wix Website | Indemnitor enters defendant + personal info |
-| 6. **Packet Generated** | SignNow (via GAS) | 14 documents pre-filled and sent for signing |
-| 7. **Signatures Collected** | SignNow | E-signatures from indemnitor on all docs |
-| 8. **Bond Posted** | Slack + GAS | Alert: "🎉 BOND POSTED" to #bonds-live |
+Wix collects the public form. Telegram collects chat and mini-app input. Neither client holds the rules.
 
 ### Defendant vs. Indemnitor — Who's Who
 
@@ -73,50 +59,15 @@ This is the core business flow — from arrest to bond posted, fully automated.
 └─────────────────────────────────────────────────────────┘
 ```
 
-### The 14 SignNow Documents
-
-| # | Document | Signer | Purpose |
-|---|---|---|---|
-| 1 | Bail Bond Application | Indemnitor | Start the bond process |
-| 2 | General Indemnity Agreement | Indemnitor | Financial responsibility |
-| 3 | SSA Release (Primary) | Defendant | Social Security verification |
-| 4 | SSA Release (Co-signer) | Indemnitor | Social Security verification |
-| 5 | Privacy Notice | Indemnitor | Privacy policy acknowledgment |
-| 6 | Receipt of Premium | Indemnitor | Payment confirmation |
-| 7 | Notice to Indemnitor | Indemnitor | Legal obligations |
-| 8 | Bail Undertaking | Indemnitor | Promise to bring defendant |
-| 9 | Affidavit | Indemnitor | Sworn statement of facts |
-| 10 | Authorization to Release | Defendant | Release of information |
-| 11 | Collateral Agreement | Indemnitor | Collateral terms (if any) |
-| 12 | Payment Plan Agreement | Indemnitor | Installment terms (if any) |
-| 13 | Power of Attorney | Agent | Agent authority documentation |
-| 14 | Surety Declaration | Agent | Surety company declaration |
+Packet templates are staff-issued DocuSeal documents inside `shamrock-leads`. This repo does not keep a SignNow document list, and it does not generate those packets.
 
 ---
 
-## ⏰ 24-Hour Automation Cycle
+## Schedules
 
-Node-RED runs 39 scheduled tasks across a full 24-hour cycle, plus continuous health monitoring.
+Do not use the old "39 tasks / SignNow every 30 min" cycle. GAS Scheduler, Court Clerk, Closer, WhatsApp Campaigns, Weather Posting, and the 6 AM scraper inject are off. The enabled schedule is the inject nodes on enabled tabs. See [`STATUS.md`](../STATUS.md) and [`SCHEDULING.md`](SCHEDULING.md).
 
-![24-Hour Automation Cycle](images/daily_automation_cycle.png)
-
-### Peak Windows (Watch for Load)
-
-| Time Window | Tasks Firing | Risk |
-|---|---|---|
-| **6:00 AM** | Scout + Full Scrape + Weather + Sex Offender Sync | 🔴 4 tasks — heaviest GAS load |
-| **9:00 AM** | Court Reminders + Payment Reminders | 🟡 SMS volume spike |
-| **11:00 AM** | Check-Ins + Retry Posts | 🟡 Moderate GAS + SMS |
-
-### Always-On Monitors
-
-| Interval | Task | Purpose |
-|---|---|---|
-| Every **5 min** | Watchdog Health Check | Endpoint availability |
-| Every **5 min** | GAS Event Queue | Process async events |
-| Every **10 min** | Jail Poll | Detect new arrests |
-| Every **10 min** | GAS Batch Queue | Process batch jobs |
-| Every **30 min** | Court Clerk, Closer, WhatsApp, SignNow | Core business operations |
+Watchdog's tab is enabled. A 5-minute health inject on that tab is not a promise that every upstream API is healthy.
 
 ---
 
@@ -165,7 +116,7 @@ Each agent has a dedicated Node-RED tab with its own triggers, processing logic,
 │                                                              │
 │  Page 4: Revenue & Closing Ops                               │
 │  ├── Sales Funnel & Metrics (charts, revenue)                │
-│  └── Packet Tracking (SignNow status, magic links)           │
+│  └── Packet display only. DocuSeal is issued in shamrock-leads     │
 │                                                              │
 │  Page 5: DevOps & Infrastructure                             │
 │  ├── System Health (gauges, GAS bridge status)               │

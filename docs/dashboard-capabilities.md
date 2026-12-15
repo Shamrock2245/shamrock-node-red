@@ -1,21 +1,21 @@
 # The Fortune 50 Command Center — Implementation Status
 
-> Node-RED Dashboard 2.0 as the **bidirectional control panel** for Shamrock Bail Bonds.
-> **Updated 2026-03-10 — All 25 capabilities are now LIVE.**
+> Dashboard notes from 2026-03-10. This is not the live inventory.
+> Page list and tab enablement are in [`STATUS.md`](../STATUS.md) (verified 2026-12-15). SignNow packet tracking is not a live capability. DocuSeal is staff-issued in `shamrock-leads`.
 
 ---
 
-### 🟢 Section 1: The Booking Radar (Scraper Command) — ✅ ALL LIVE
+### 🟢 Section 1: The Booking Radar (Scraper Command) — March 2026 checklist — not current enablement
 
 1.  ✅ **Live Inmate Ticker**: Bounty Board (gold theme 🏆) shows latest arrests across all counties, auto-refresh 30s.
 2.  ✅ **Scraper Health Matrix**: Dashboard table with green/red indicators per county scraper, auto-refresh 120s.
-3.  ✅ **Manual Scrape Triggers**: "Force Scrape Lee County" + "Trigger Scrape" buttons fire GAS scraper immediately.
+3. **Manual scrape buttons** are not a license to scrape. Scraper Control is disabled. County scraping is `shamrock-leads` and fails closed.
 4.  ✅ **High-Risk Target Alerts**: Walk-Out Watch enrollment form → GAS watchlist → scraper match triggers SMS.
 5.  ✅ **Bounty Board (Top Bonds)**: Leaderboard of top unposted bonds >$2,500, gold glassmorphism theme.
 
 ---
 
-### 🔵 Section 2: "The Concierge" (Client AI Ops) — ✅ ALL LIVE
+### 🔵 Section 2: "The Concierge" (Client AI Ops) — March 2026 checklist — not current enablement
 
 6.  ✅ **Live Chat Omni-Inbox**: Template displaying incoming messages (blue theme 💬), auto-refresh 30s.
 7.  ✅ **AI Takeover Switch**: `ui-switch` in Command & Control → sets `global.SYSTEM_SHUTDOWN` + Slack alert.
@@ -25,7 +25,7 @@
 
 ---
 
-### 🟣 Section 3: "The Analyst" (Underwriting & Risk) — ✅ ALL LIVE
+### 🟣 Section 3: "The Analyst" (Underwriting & Risk) — March 2026 checklist — not current enablement
 
 11. ✅ **Instant Background Check**: Dashboard form → GAS Investigator → TLO/IRB API → Risk Score display.
 12. ✅ **The "Red Flag" Ledger**: Dashboard template (red alert theme 🚩), auto-refresh 60s.
@@ -34,17 +34,17 @@
 
 ---
 
-### 🟡 Section 4: Revenue & Closing Operations — ✅ ALL LIVE
+### 🟡 Section 4: Revenue & Closing Operations — March 2026 checklist — not current enablement
 
 15. ✅ **Magic Link Generator**: Ops Center form → builds pre-populated Wix URL → texts via Twilio.
 16. ✅ **Live Funnel Drops**: Dashboard chart with labels: Scraped → Contacted → Intake → Docs → Signed → Paid.
-17. ✅ **SignNow Packet Tracker**: Dashboard template (purple theme 📝) with per-document progress bars.
+17. **Packet display**: not a SignNow tracker. There is no SignNow Tracker tab. Staff issue DocuSeal in `shamrock-leads`.
 18. ✅ **SwipeSimple Revenue Graph**: Dashboard chart with daily revenue data feed.
 19. ✅ **Send to Collections**: Ops Center form → stern warning SMS + Google Sheet log.
 
 ---
 
-### 🟠 Section 5: Infrastructure (DevOps & Security) — ✅ ALL LIVE
+### 🟠 Section 5: Infrastructure (DevOps & Security) — March 2026 checklist — not current enablement
 
 20. ✅ **API Quota Gauges**: OpenAI usage gauge + GAS Bridge status indicator.
 21. ✅ **PANIC BUTTON**: Command & Control → disables all webhooks globally + Slack alert.
@@ -53,7 +53,7 @@
 
 ---
 
-### ⚡ Section 6: AI Expansion — ✅ ALL LIVE
+### ⚡ Section 6: AI Expansion — March 2026 checklist — not current enablement
 
 24. ✅ **The "Call AI" Dialer**: ElevenLabs Shannon agent integration → outbound voice calls.
 25. ✅ **Slack Command Terminal**: All Slack alerts use Block Kit formatting, Terminal Exec available.
